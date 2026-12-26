@@ -12,13 +12,18 @@ button,input,textarea{font:inherit;color:inherit;border:1.5px solid #cdbd9d;back
 .scroll{overflow-x:auto}table{border-collapse:collapse}td{padding:1px;text-align:center;white-space:nowrap;font-size:11px}td button{width:22px;height:22px;padding:0;border-radius:4px}td:first-child{position:sticky;left:0;background:#fffaf0;text-align:left;padding-right:6px}
 .ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fffaf0 55%,transparent 56%),conic-gradient(#e8508c calc(var(--p)*1%),#eadfc8 0)}
 #bars{display:flex;align-items:flex-end;gap:2px;height:80px}#bars i{flex:1;background:#8fb996}
-#aff{font-size:30px;text-align:center}img{max-width:100%;border-radius:8px}svg{width:100%;height:90px}
+#aff{font-size:30px;text-align:center}img{max-width:100%;border-radius:8px}#chart svg{width:100%;height:auto}
 body.mini section:not(.w),body.mini h1{display:none}
+section{position:relative;margin-top:28px!important}section:before{content:"";position:absolute;top:-11px;left:36%;width:110px;height:22px;transform:rotate(-3deg);opacity:.75;background:repeating-linear-gradient(45deg,#f7a8c4 0 8px,#fbd0e0 8px 16px)}
+section:nth-of-type(even){transform:rotate(.35deg)}section:nth-of-type(even):before{background:repeating-linear-gradient(45deg,#a9d3ae 0 8px,#cfe8d2 8px 16px);transform:rotate(3deg)}
+#buddy{display:flex;align-items:center;gap:10px}#buddy svg{width:110px;height:110px;flex:none;animation:bob 3s ease-in-out infinite}#say{background:#fff;border:2px solid #24211f;border-radius:18px 18px 18px 4px;padding:8px 12px;font:700 22px Caveat,cursive}
+@keyframes bob{50%{transform:translateY(-6px) rotate(4deg)}}@media(prefers-reduced-motion:reduce){#buddy svg{animation:none}}
+h2:after{content:" ✿";color:#e8508c}
 </style></head><body><main><h1>bloom journal</h1>
-<section class="w"><div class="row"><button id="prev">‹</button><h2 id="title"></h2><button id="next">›</button></div><div id="aff"></div>
+<section class="w"><div class="row"><button id="prev">‹</button><h2 id="title"></h2><button id="next">›</button></div><div id="buddy"><div id="face"></div><div id="say"></div></div><div id="aff"></div>
 <div class="row"><div class="ring" id="ring"></div><div id="sum"></div></div><div id="today"></div></section>
 <section><h2>habit tracker</h2><div class="scroll"><table id="grid"></table></div><div class="row"><button id="addh">Add habit</button></div><div id="bars"></div></section>
-<section><h2>skin photo calendar</h2><div id="cal"></div><div class="row"><label>Photo for <b class="day"></b> <input type="file" accept="image/*" id="photo"></label></div><div id="view"></div></section>
+<section><h2>skin photo calendar</h2><div id="cal"></div><div class="row"><label>Photo for <b class="day"></b> </label><button type="button" onclick="cam.click()">📷 Take photo</button><button type="button" onclick="photo.click()">🖼 Choose from gallery</button><input hidden type="file" accept="image/*" capture="user" id="cam"><input hidden type="file" accept="image/*" id="photo"></div><div id="view"></div></section>
 <section><h2>day page: <span class="day"></span></h2>
 <div class="row"><label>Weight (kg) <input type="number" step="0.1" id="kg" size="6"></label><label>Exercise (min) <input type="number" id="ex" size="6"></label><label>HR messages sent <input type="number" id="hr" size="6"></label></div>
 <textarea id="note" rows="3" placeholder="Skin notes, who you contacted, how the day went"></textarea>
@@ -35,6 +40,9 @@ const el=(t,o={},...c)=>{const e=Object.assign(document.createElement(t),o);e.ap
 function draw(){
 const n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),keys=[...Array(n)].map((_,i)=>iso(new Date(m.getFullYear(),m.getMonth(),i+1))),t=iso(new Date());
 const cnt=k=>d.habits.filter(h=>d.days[k]?.h[h]).length,done=keys.reduce((a,k)=>a+cnt(k),0),pc=Math.round(done/(n*d.habits.length||1)*100);
+const c=cnt(t),all=d.habits.length&&c>=d.habits.length;
+$('say').textContent=all?'Full bloom! You did it all.':c?`${c} down. I'm growing!`:"Hi Chhavi! Water me with one habit.";
+$('face').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${[0,60,120,180,240,300].map(a=>`<ellipse cx="50" cy="22" rx="16" ry="21" fill="#f7a8c4" stroke="#24211f" stroke-width="2" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="25" fill="#f4df8e" stroke="#24211f" stroke-width="2"/><circle cx="41" cy="46" r="3.5"/><circle cx="59" cy="46" r="3.5"/><path d="${all?'M38 55Q50 74 62 55Z':c?'M40 56Q50 66 60 56':'M43 60H57'}" fill="${all?'#e8508c':'none'}" stroke="#24211f" stroke-width="2.5"/></svg>`;
 $('title').textContent=m.toLocaleDateString('en',{month:'long',year:'numeric'});
 const a=d.affs.split('\n').filter(Boolean);$('aff').textContent=a.length?a[new Date().getDate()%a.length]:'';
 $('ring').style.setProperty('--p',pc);$('ring').textContent=pc+'%';
@@ -47,7 +55,8 @@ const s=d.days[sel]||{};document.querySelectorAll('.day').forEach(e=>e.textConte
 $('view').replaceChildren(...(s.img?[el('img',{src:s.img,alt:'Skin on '+sel}),el('button',{textContent:'Remove photo',onclick:()=>{delete s.img;save()}})]:[]));
 for(const f of['kg','ex','hr','note'])$(f).value=s[f]??'';
 const w=Object.keys(d.days).filter(k=>d.days[k].kg).sort().map(k=>+d.days[k].kg);
-if(w.length>1){const lo=Math.min(...w),r=Math.max(...w)-lo||1;$('chart').innerHTML=`<svg viewBox="0 0 300 90" preserveAspectRatio="none"><polyline fill="none" stroke="#e8508c" stroke-width="2" points="${w.map((v,i)=>`${i/(w.length-1)*300},${80-(v-lo)/r*70}`).join(' ')}"/></svg>First ${w[0]} kg, latest ${w.at(-1)} kg`}else $('chart').textContent='Log weight on two days to see the line.';
+if(w.length){const v=w.slice(-8),lo=Math.min(...v),r=Math.max(...v)-lo||1,pt=v.map((y,i)=>[v.length>1?20+i/(v.length-1)*260:150,85-(y-lo)/r*55]);
+$('chart').innerHTML=`<svg viewBox="0 0 300 100" role="img" aria-label="Weight trend"><polyline fill="none" stroke="#e8508c" stroke-width="2.5" points="${pt.join(' ')}"/>${pt.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#4c7a55"/><text x="${x}" y="${y-9}" text-anchor="middle" font-size="9" fill="#24211f">${v[i]}</text>`).join('')}</svg>First ${w[0]} kg, latest ${w.at(-1)} kg`}else $('chart').textContent='Log your weight to start the line.';
 $('sems').replaceChildren(...d.sems.map((x,i)=>el('div',{className:'row'},`Sem ${i+1}`,...['g','c'].map(f=>el('input',{type:'number',step:'0.01',size:7,value:x[f],placeholder:f==='g'?'SGPA':'Credits',onchange:e=>{x[f]=e.target.value;save()}})),el('button',{textContent:'✕',onclick:()=>{d.sems.splice(i,1);save()}}))));
 const v=d.sems.filter(x=>x.g&&x.c),cr=v.reduce((a,x)=>a+ +x.c,0);$('cg').textContent=cr?'CGPA '+(v.reduce((a,x)=>a+x.g*x.c,0)/cr).toFixed(2):'';
 if(document.activeElement!==$('affs'))$('affs').value=d.affs;
@@ -57,7 +66,7 @@ for(const f of['kg','ex','hr','note'])$(f).onchange=e=>{day(sel)[f]=e.target.val
 $('affs').onchange=e=>{d.affs=e.target.value;save()};
 $('adds').onclick=()=>{d.sems.push({g:'',c:''});save()};
 $('addh').onclick=()=>{const h=prompt('New habit');if(h&&!d.habits.includes(h)){d.habits.push(h);save()}};
-$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=sel,b=await createImageBitmap(f),r=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*r,height:b.height*r});c.getContext('2d').drawImage(b,0,0,c.width,c.height);day(k).img=c.toDataURL('image/jpeg',.8);e.target.value='';save()};
+$('cam').onchange=$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=sel,b=await createImageBitmap(f),r=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*r,height:b.height*r});c.getContext('2d').drawImage(b,0,0,c.width,c.height);day(k).img=c.toDataURL('image/jpeg',.8);e.target.value='';save()};
 $('exp').onclick=()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(d)])),download:'bloom-backup.json'}).click();
 $('imp').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(x.days&&x.habits){d=x;save()}else alert('That is not a Bloom backup.')}catch{alert('That file could not be read.')}};
 if(location.hash==='#mini')document.body.className='mini';
