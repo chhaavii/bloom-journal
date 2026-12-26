@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloom journal</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f6efe2">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6efe2 radial-gradient(#d8ccb5 1px,transparent 1px) 0 0/18px 18px;color:#24211f;font:14px/1.5 "IBM Plex Mono",monospace}
+main{max-width:760px;margin:auto;padding:14px 12px 60px}h1,h2,#aff{font-family:Caveat,cursive}h1{font-size:54px;color:#e8508c;text-shadow:3px 3px #4c7a55;margin:0}h2{font-size:30px;margin:0 0 8px}
+section{background:#fffaf0;border:1.5px solid #cdbd9d;border-radius:4px 16px 4px 4px;padding:14px;margin:14px 0;box-shadow:3px 4px #e3d6bd}
+button,input,textarea{font:inherit;color:inherit;border:1.5px solid #cdbd9d;background:#fff;border-radius:8px;padding:6px 9px;max-width:100%}button{cursor:pointer}textarea{width:100%}
+.on{background:#f7a8c4}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#cal button{aspect-ratio:1;padding:0;background-size:cover;background-position:center;font-size:12px}#cal .sel{outline:3px solid #e8508c}
+.scroll{overflow-x:auto}table{border-collapse:collapse}td{padding:1px;text-align:center;white-space:nowrap;font-size:11px}td button{width:22px;height:22px;padding:0;border-radius:4px}td:first-child{position:sticky;left:0;background:#fffaf0;text-align:left;padding-right:6px}
+.ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fffaf0 55%,transparent 56%),conic-gradient(#e8508c calc(var(--p)*1%),#eadfc8 0)}
+#bars{display:flex;align-items:flex-end;gap:2px;height:80px}#bars i{flex:1;background:#8fb996}
+#aff{font-size:30px;text-align:center}img{max-width:100%;border-radius:8px}svg{width:100%;height:90px}
+body.mini section:not(.w),body.mini h1{display:none}
+</style></head><body><main><h1>bloom journal</h1>
+<section class="w"><div class="row"><button id="prev">‹</button><h2 id="title"></h2><button id="next">›</button></div><div id="aff"></div>
+<div class="row"><div class="ring" id="ring"></div><div id="sum"></div></div><div id="today"></div></section>
+<section><h2>habit tracker</h2><div class="scroll"><table id="grid"></table></div><div class="row"><button id="addh">Add habit</button></div><div id="bars"></div></section>
+<section><h2>skin photo calendar</h2><div id="cal"></div><div class="row"><label>Photo for <b class="day"></b> <input type="file" accept="image/*" id="photo"></label></div><div id="view"></div></section>
+<section><h2>day page: <span class="day"></span></h2>
+<div class="row"><label>Weight (kg) <input type="number" step="0.1" id="kg" size="6"></label><label>Exercise (min) <input type="number" id="ex" size="6"></label><label>HR messages sent <input type="number" id="hr" size="6"></label></div>
+<textarea id="note" rows="3" placeholder="Skin notes, who you contacted, how the day went"></textarea>
+<h2>weight trend</h2><div id="chart"></div></section>
+<section><h2>CGPA</h2><div id="sems"></div><div class="row"><button id="adds">Add semester</button><b id="cg"></b></div></section>
+<section><h2>affirmations</h2><textarea id="affs" rows="5"></textarea></section>
+<section><h2>keep it safe</h2><div class="row"><button id="exp">Download backup</button><label>Restore <input type="file" id="imp" accept=".json"></label></div>Saved on this device only.</section>
+</main><script>
+const $=i=>document.getElementById(i),p=n=>String(n).padStart(2,'0'),iso=x=>`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`;
+let d={habits:['Skincare','Exercise','Reach out to HR','Study block','Affirmations'],days:{},sems:[],affs:'I am consistent, even on slow days.\nI am learning what I need to learn.\nOne message today can open a door.\nI care for my skin and body patiently.'},db,sel=iso(new Date()),m=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+const day=k=>d.days[k]||(d.days[k]={h:{}});
+const save=()=>{db&&db.transaction('s','readwrite').objectStore('s').put(d,'d');draw()};
+const el=(t,o={},...c)=>{const e=Object.assign(document.createElement(t),o);e.append(...c);return e};
+function draw(){
+const n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),keys=[...Array(n)].map((_,i)=>iso(new Date(m.getFullYear(),m.getMonth(),i+1))),t=iso(new Date());
+const cnt=k=>d.habits.filter(h=>d.days[k]?.h[h]).length,done=keys.reduce((a,k)=>a+cnt(k),0),pc=Math.round(done/(n*d.habits.length||1)*100);
+$('title').textContent=m.toLocaleDateString('en',{month:'long',year:'numeric'});
+const a=d.affs.split('\n').filter(Boolean);$('aff').textContent=a.length?a[new Date().getDate()%a.length]:'';
+$('ring').style.setProperty('--p',pc);$('ring').textContent=pc+'%';
+$('sum').textContent=`${done} ticks this month. ${keys.reduce((a,k)=>a+(+d.days[k]?.hr||0),0)} HR messages.`;
+$('today').replaceChildren(el('div',{className:'row'},...d.habits.map(h=>el('button',{textContent:h,className:d.days[t]?.h[h]?'on':'',onclick:()=>{day(t).h[h]=!day(t).h[h];save()}}))));
+$('grid').replaceChildren(el('tr',{},el('td'),...keys.map((k,i)=>el('td',{textContent:i+1}))),...d.habits.map((h,j)=>el('tr',{},el('td',{textContent:h+' ✕',title:'Remove habit',onclick:()=>{if(confirm('Remove '+h+'?')){d.habits.splice(j,1);save()}}}),...keys.map((k,i)=>{const b=el('button',{ariaLabel:h+' '+k,onclick:()=>{day(k).h[h]=!day(k).h[h];save()}});if(d.days[k]?.h[h])b.style.background=['#f7a8c4','#f6c6a0','#f4df8e','#a9d3ae','#b8c6f2'][Math.floor(i/7)];return el('td',{},b)}))),el('tr',{},el('td',{textContent:'Growth'}),...keys.map(k=>el('td',{textContent:!cnt(k)?'·':cnt(k)<d.habits.length/2?'🌱':cnt(k)<d.habits.length?'🌿':'🌸'}))));
+$('bars').replaceChildren(...keys.map(k=>el('i',{title:k,style:`height:${cnt(k)/(d.habits.length||1)*100}%`})));
+$('cal').replaceChildren(...'SMTWTFS'.split('').map(x=>el('b',{textContent:x})),...Array.from({length:m.getDay()},()=>el('span')),...keys.map((k,i)=>{const b=el('button',{textContent:i+1,className:k===sel?'sel':'',onclick:()=>{sel=k;draw()}});if(d.days[k]?.img){b.style.backgroundImage=`url(${d.days[k].img})`;b.style.color='#fff';b.style.textShadow='0 0 3px #000'}return b}));
+const s=d.days[sel]||{};document.querySelectorAll('.day').forEach(e=>e.textContent=sel);
+$('view').replaceChildren(...(s.img?[el('img',{src:s.img,alt:'Skin on '+sel}),el('button',{textContent:'Remove photo',onclick:()=>{delete s.img;save()}})]:[]));
+for(const f of['kg','ex','hr','note'])$(f).value=s[f]??'';
+const w=Object.keys(d.days).filter(k=>d.days[k].kg).sort().map(k=>+d.days[k].kg);
+if(w.length>1){const lo=Math.min(...w),r=Math.max(...w)-lo||1;$('chart').innerHTML=`<svg viewBox="0 0 300 90" preserveAspectRatio="none"><polyline fill="none" stroke="#e8508c" stroke-width="2" points="${w.map((v,i)=>`${i/(w.length-1)*300},${80-(v-lo)/r*70}`).join(' ')}"/></svg>First ${w[0]} kg, latest ${w.at(-1)} kg`}else $('chart').textContent='Log weight on two days to see the line.';
+$('sems').replaceChildren(...d.sems.map((x,i)=>el('div',{className:'row'},`Sem ${i+1}`,...['g','c'].map(f=>el('input',{type:'number',step:'0.01',size:7,value:x[f],placeholder:f==='g'?'SGPA':'Credits',onchange:e=>{x[f]=e.target.value;save()}})),el('button',{textContent:'✕',onclick:()=>{d.sems.splice(i,1);save()}}))));
+const v=d.sems.filter(x=>x.g&&x.c),cr=v.reduce((a,x)=>a+ +x.c,0);$('cg').textContent=cr?'CGPA '+(v.reduce((a,x)=>a+x.g*x.c,0)/cr).toFixed(2):'';
+if(document.activeElement!==$('affs'))$('affs').value=d.affs;
+}
+$('prev').onclick=()=>{m.setMonth(m.getMonth()-1);draw()};$('next').onclick=()=>{m.setMonth(m.getMonth()+1);draw()};
+for(const f of['kg','ex','hr','note'])$(f).onchange=e=>{day(sel)[f]=e.target.value;save()};
+$('affs').onchange=e=>{d.affs=e.target.value;save()};
+$('adds').onclick=()=>{d.sems.push({g:'',c:''});save()};
+$('addh').onclick=()=>{const h=prompt('New habit');if(h&&!d.habits.includes(h)){d.habits.push(h);save()}};
+$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;const k=sel,b=await createImageBitmap(f),r=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*r,height:b.height*r});c.getContext('2d').drawImage(b,0,0,c.width,c.height);day(k).img=c.toDataURL('image/jpeg',.8);e.target.value='';save()};
+$('exp').onclick=()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(d)])),download:'bloom-backup.json'}).click();
+$('imp').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(x.days&&x.habits){d=x;save()}else alert('That is not a Bloom backup.')}catch{alert('That file could not be read.')}};
+if(location.hash==='#mini')document.body.className='mini';
+const q=indexedDB.open('bloom',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');
+q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('d');g.onsuccess=()=>{d=g.result||d;draw()}};q.onerror=draw;
+addEventListener('focus',()=>{if(db){const g=db.transaction('s').objectStore('s').get('d');g.onsuccess=()=>{d=g.result||d;draw()}}});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+</script></body></html>
